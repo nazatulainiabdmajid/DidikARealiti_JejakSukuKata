@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Misi Cantum · Jejak Suku Kata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+<!-- Pengesan penanda ArUco (JavaScript tulen, berjalan dalam pelayar) -->
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
+<style>
+/* Gaya sama seperti index.html (tema remaja, mesra disleksia) */
+:root{
+  --bg:#F2EEE5; --card:#FBF8F2; --ink:#17202F; --muted:#4A5468; --line:#D9D1C1;
+  --pri:#0E6B73; --pri-dk:#08484E; --pri-ink:#FFFFFF; --soft:#E2F0EF; --ok:#2B7A4B; --ok-soft:#E3F1E7; --hint:#8A5200; --hint-soft:#FFF0D4;
+  --acc:#F2A93B; --night:#17202F; --night-ink:#F6F1E7;
+  --f:"Andika","Verdana","Arial",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:20px;line-height:1.5;letter-spacing:.04em;-webkit-tap-highlight-color:transparent}
+button,a.btn{font-family:inherit;color:inherit;letter-spacing:inherit}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+p{margin:0}
+h1{font-size:1.9rem;margin:0;line-height:1.2}
+h2{font-size:1.3rem;margin:0}
+.scr{min-height:100%;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(20px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px;max-width:760px;margin:0 auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.big{font-size:1.2rem}
+.muted{color:var(--muted);font-size:.9rem}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.btn{border:0;border-radius:12px;padding:14px 20px;font-size:1.15rem;font-weight:700;background:var(--pri);color:var(--pri-ink);cursor:pointer;min-height:56px;box-shadow:0 4px 0 var(--pri-dk);display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pri-dk)}
+.btn.ghost{background:var(--card);color:var(--pri);border:2px solid var(--pri);box-shadow:0 3px 0 var(--line)}
+.say{border:2px solid var(--pri);background:var(--soft);color:var(--pri);border-radius:12px;width:52px;height:52px;font-size:1.4rem;cursor:pointer;flex:none}
+.eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--pri)}
+.hero{background:var(--night);color:var(--night-ink);border-radius:16px;padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+.hero .eyebrow{color:var(--acc)}
+.hero .say{background:transparent;border-color:var(--night-ink);color:var(--night-ink)}
+/* ilustrasi dua kepingan puzzle */
+.pz{display:flex;justify-content:center;align-items:center;gap:0;margin:4px 0}
+.pz svg{width:42%;max-width:170px;height:auto}
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:.85rem;padding:8px 4px;border-radius:10px;border:2px solid var(--line);background:var(--card)}
+.st b{font-size:1.5rem;line-height:1.1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-weight:700;letter-spacing:.1em;border-radius:8px;padding:2px 10px;border:2px solid var(--line);background:#fff}
+.chip.l{border-color:var(--pri);color:var(--pri)}.chip.r{border-color:var(--ok);color:var(--ok)}
+
+/* ---------- kamera ---------- */
+#cam{position:fixed;inset:0;background:#20262f;z-index:20;overflow:hidden}
+#cam video,#cam canvas.ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hud{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top,0px)) 12px 10px}
+.task{background:#FBF8F2f2;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px #0003}
+.slots{display:flex;gap:6px;align-items:center;flex:1;justify-content:center}
+.slot{min-width:72px;height:60px;border:3px dashed #9AA6BD;border-radius:10px;display:grid;place-items:center;font-size:1.8rem;font-weight:700;letter-spacing:.12em;background:#fff}
+.slot.l{border-color:var(--pri);border-style:solid}.slot.r{border-color:var(--ok);border-style:solid}
+.slot.fill{background:var(--ok-soft);color:var(--ok);border-style:solid;border-color:var(--ok)}
+.arrow{font-size:1.5rem;color:var(--pri);font-weight:700}
+.task .n{text-align:center;line-height:1.2;font-size:.85rem;color:var(--muted)}
+.band{position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));text-align:center;pointer-events:none}
+.band span{display:inline-block;background:#17202Fe6;color:#F6F1E7;border-radius:10px;padding:8px 14px;font-weight:700;font-size:1.05rem}
+.band span.hint{background:#FFF0D4f2;color:var(--hint)}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:10px 12px max(10px,env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:space-between;align-items:center}
+.pill{border:0;border-radius:12px;padding:10px 16px;font-weight:700;font-size:1rem;background:#FBF8F2;color:var(--ink);box-shadow:0 2px 8px #0004;cursor:pointer}
+/* pop-up imej 2D bila cantuman betul */
+#pop{position:absolute;inset:0;display:grid;place-items:center;background:#17202F99;z-index:3}
+.popc{background:var(--card);border-radius:18px;padding:22px 22px 18px;width:min(340px,86vw);display:flex;flex-direction:column;align-items:center;gap:12px;box-shadow:0 10px 40px #0006;animation:pin .35s cubic-bezier(.2,1.4,.5,1)}
+@keyframes pin{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.popc .img{font-size:6rem;line-height:1}
+.popc .tiles{display:flex;align-items:center;gap:8px}
+.tile{border-radius:10px;padding:4px 14px;font-size:1.6rem;font-weight:700;letter-spacing:.12em;background:#fff;border:2px solid var(--line)}
+.tile.l{border-color:var(--pri)}.tile.r{border-color:var(--ok)}.tile.w{background:var(--acc);border-color:var(--acc)}
+.tile.sw{background:#FFE9A8}
+.popc .ok{color:var(--ok);font-weight:700}
+.tbl{width:100%;border-collapse:collapse;font-size:1rem}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ========== INTRO ========== -->
+<section class="scr" id="sIntro">
+  <div class="hero">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><p class="eyebrow">Misi Cantum</p><h1>Cantum puzzle suku kata</h1></div>
+      <button class="say" id="introSay" aria-label="Dengar">🔊</button>
+    </div>
+    <p class="big">Dengar perkataan. Cantum kepingan <b>1</b> di kiri dengan kepingan <b>2</b> di kanan. Halakan kamera.</p>
+  </div>
+  <div class="card">
+    <div class="pz" aria-hidden="true">
+      <svg viewBox="-2 -2 88 84"><path d="M4,0 H66 Q70,0 70,4 V17 A7.5,7.5 0 1,1 70,32 V76 Q70,80 66,80 H4 Q0,80 0,76 V4 Q0,0 4,0 Z" fill="#FBF8F2" stroke="#0E6B73" stroke-width="2"/><text x="35" y="52" font-size="26" text-anchor="middle" font-weight="700" fill="#17202F" font-family="Andika,sans-serif" letter-spacing="2">ba</text></svg>
+      <svg viewBox="-2 -2 74 84" style="width:36%;margin-left:-4.4%"><path d="M4,0 H66 Q70,0 70,4 V76 Q70,80 66,80 H4 Q0,80 0,76 V32 A7.5,7.5 0 1,0 0,17 V4 Q0,0 4,0 Z" fill="#FBF8F2" stroke="#2B7A4B" stroke-width="2"/><text x="35" y="52" font-size="26" text-anchor="middle" font-weight="700" fill="#17202F" font-family="Andika,sans-serif" letter-spacing="2">ju</text></svg>
+    </div>
+    <div class="steps3">
+      <div class="st"><b>🔊</b>Dengar</div>
+      <div class="st"><b>🧩</b>Cantum 1 ➜ 2</div>
+      <div class="st"><b>📷</b>Halakan kamera</div>
+    </div>
+  </div>
+  <div class="card">
+    <p><b>Guru:</b> sediakan kad bercetak, letak atas meja. Telefon paling mudah diletak pada pemegang, menghala ke meja.</p>
+    <div class="chips" id="chips"></div>
+    <a class="btn ghost" href="kad_cantum.pdf" target="_blank" rel="noopener">⬇ Kad untuk dicetak (PDF)</a>
+  </div>
+  <button class="btn" id="go">📷 Buka kamera</button>
+  <p class="muted" id="msg"></p>
+  <a class="muted" href="./">← Kembali ke Jejak Suku Kata</a>
+</section>
+
+<!-- ========== KAMERA ========== -->
+<div id="cam" hidden>
+  <video id="vid" playsinline muted autoplay></video>
+  <canvas class="ov" id="ov"></canvas>
+  <div class="hud"><div class="task">
+    <button class="say" id="tSay" aria-label="Dengar perkataan">🔊</button>
+    <div class="slots"><div class="slot l" id="sl0"></div><span class="arrow">➜</span><div class="slot r" id="sl1"></div></div>
+    <span class="n"><b>Cantum</b><br><span id="tN"></span></span>
+  </div></div>
+  <div class="band" id="band"><span>Cantum kepingan 1 dan 2, kemudian halakan kamera</span></div>
+  <div class="bar">
+    <button class="pill" id="x">🚪 Keluar</button>
+    <button class="pill" id="say2">🔊 Dengar</button>
+  </div>
+  <div id="pop" hidden><div class="popc">
+    <div class="img" id="pImg"></div>
+    <div class="tiles" id="pTiles"></div>
+    <p class="ok" id="pOk"></p>
+    <button class="btn" id="pNext" style="width:100%">▶️ Seterusnya</button>
+  </div></div>
+</div>
+
+<!-- ========== TAMAT ========== -->
+<section class="scr" id="sTamat" hidden>
+  <div class="hero"><p class="eyebrow">Misi Cantum</p><h1>Misi selesai! ✅</h1><p class="big">Kamu sudah cantum semua perkataan.</p></div>
+  <div class="card"><table class="tbl" id="sum"></table></div>
+  <button class="btn ghost" id="csv">⬇ Muat turun data (CSV)</button>
+  <button class="btn" id="again">🔄 Main semula</button>
+  <a class="muted" href="./">← Kembali ke Jejak Suku Kata</a>
+</section>
+
+<script>
+/* ================= KANDUNGAN =================
+   Setiap kad bercetak ada satu penanda ArUco (kamus ARUCO_MIP_36h12, ID 0–11).
+   L = kepingan 1 (suku kata pertama, ada tombol di kanan); R = kepingan 2 (suku kata kedua, ada lekuk di kiri).
+   Kepingan pengganggu ikut jenis ralat disleksia: do (cermin b/d), ki/ji (vokal), bi (konsonan p/b). */
+const CARDS={0:["ba","L"],1:["ku","L"],2:["bo","L"],3:["to","L"],4:["do","L"],5:["ki","L"],
+             6:["ju","R"],7:["da","R"],8:["la","R"],9:["pi","R"],10:["ji","R"],11:["bi","R"]};
+const WORDS=[{w:"baju",p:"👕"},{w:"kuda",p:"🐴"},{w:"bola",p:"⚽"},{w:"topi",p:"🧢"}];
+// Ukuran kad (mm): pusat penanda kiri ke pusat penanda kanan = 70 mm bila dicantum.
+// Pengesan mengukur petak hitam penanda (27.2 mm), jadi jarak cantum ≈ 70/27.2 = 2.57 unit saiz penanda.
+const JOIN_MIN=2.1, JOIN_MAX=3.15, NEAR_MAX=6.5, ALIGN_MAX=.6, STABLE=6;
+
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+/* ---------- suara (sama seperti index.html) ---------- */
+let VOICE=null,RATE=.85;
+try{const c=JSON.parse(localStorage.getItem("jsk-cfg")||"{}");if(c.rate)RATE=+c.rate;}catch(e){}
+function pickVoice(){const v=speechSynthesis.getVoices();VOICE=v.find(x=>/^ms/i.test(x.lang))||v.find(x=>/^id/i.test(x.lang))||null;}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}
+function say(t,rate){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=VOICE?VOICE.lang:"ms-MY";if(VOICE)u.voice=VOICE;u.rate=rate||RATE;speechSynthesis.speak(u);
+  return new Promise(r=>{u.onend=r;u.onerror=r;setTimeout(r,2600+t.length*90);});}catch(e){return Promise.resolve();}}
+
+/* ---------- data ---------- */
+const KOD=(()=>{try{return (JSON.parse(localStorage.getItem("jsk-cfg")||"{}").kod)||"";}catch(e){return "";}})();
+const LK="jsk-cantum-log";let LOG=[];try{LOG=JSON.parse(localStorage.getItem(LK)||"[]");}catch(e){}
+function log(o){const r=Object.assign({masa:new Date().toISOString(),kod:KOD,fasa:"cantum"},o);LOG.push(r);try{localStorage.setItem(LK,JSON.stringify(LOG));}catch(e){}}
+function jenisRalat(t,got){
+  if(got===t.w.slice(2)+t.w.slice(0,2))return "terbalik_urutan";
+  const a=t.w.slice(0,2),b=t.w.slice(2),pa=got.slice(0,2),pb=got.slice(2);
+  const one=(need,pick)=>{if(need===pick)return "";const c=need[0],pc=pick[0];
+    if(need[1]===pick[1]&&["bd","db","bp","pb"].includes(c+pc))return "cermin_bd";
+    if(c===pc)return "salah_vokal"; if(need[1]===pick[1])return "salah_konsonan"; return "lain";};
+  return one(a,pa)||one(b,pb)||"lain";}
+
+/* ---------- intro ---------- */
+$("#chips").innerHTML=Object.values(CARDS).map(([s,t])=>`<span class="chip ${t==="L"?"l":"r"}">${s}</span>`).join("");
+const INTRO="Misi cantum. Dengar perkataan. Cantum kepingan satu di kiri dengan kepingan dua di kanan. Kemudian halakan kamera.";
+$("#introSay").onclick=()=>say(INTRO);setTimeout(()=>say(INTRO),400);
+
+/* ================= KAMERA + PENGESANAN ================= */
+const vid=$("#vid"),ov=$("#ov"),octx=ov.getContext("2d");
+const work=document.createElement("canvas"),wctx=work.getContext("2d",{willReadFrequently:true});
+let det=null,S=null,raf=0,lastT=0;
+
+async function start(){
+  $("#msg").textContent="";
+  if(typeof AR==="undefined"){$("#msg").textContent="Pengesan penanda gagal dimuat. Semak sambungan internet.";return;}
+  det=det||new AR.Detector({dictionaryName:"ARUCO_MIP_36h12"});
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},audio:false});
+    vid.srcObject=s;await vid.play().catch(()=>{});
+  }catch(e){$("#msg").textContent="Kamera tidak dapat dibuka. Benarkan akses kamera dalam pelayar, kemudian cuba lagi.";log({item:"kamera",catatan:"kamera gagal: "+(e&&e.name||e)});return;}
+  $("#sIntro").hidden=true;$("#cam").hidden=false;
+  S={order:shuffle(WORDS),i:0,res:[]};
+  log({item:"mula",catatan:"set: "+S.order.map(x=>x.w).join("|")});
+  item();raf=requestAnimationFrame(loop);
+}
+function stop(){cancelAnimationFrame(raf);try{vid.srcObject&&vid.srcObject.getTracks().forEach(t=>t.stop());}catch(e){}vid.srcObject=null;speechSynthesis.cancel();}
+
+function item(){
+  const t=S.order[S.i];S.t=t;S.t0=Date.now();S.wrong=0;S.heard=1;S.streak={key:"",n:0};S.done=false;S.lastWrong="";
+  $("#sl0").textContent="";$("#sl1").textContent="";$("#sl0").className="slot l";$("#sl1").className="slot r";
+  $("#tN").textContent=`${S.i+1} / ${S.order.length}`;band("Cantum kepingan 1 dan 2, kemudian halakan kamera");
+  setTimeout(()=>say(`Bina perkataan. ${t.w}.`),300);
+}
+const replay=()=>{if(!S)return;S.heard++;say(S.t.w);};
+$("#tSay").onclick=replay;$("#say2").onclick=replay;
+$("#x").onclick=()=>{if(S)log({item:S.t.w,catatan:"keluar awal"});stop();$("#cam").hidden=true;$("#sIntro").hidden=false;};
+$("#go").onclick=start;
+let bandT=0;
+function band(t,cls){$("#band").innerHTML=`<span class="${cls||""}">${t}</span>`;}
+
+/* setiap penanda: pusat, saiz, arah paksi-x kad (bucu 0 ➜ bucu 1 = tepi atas penanda) */
+function info(m){
+  const c=m.corners,cx=(c[0].x+c[1].x+c[2].x+c[3].x)/4,cy=(c[0].y+c[1].y+c[2].y+c[3].y)/4;
+  const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);const size=(d(c[0],c[1])+d(c[1],c[2])+d(c[2],c[3])+d(c[3],c[0]))/4;
+  let ux=c[1].x-c[0].x,uy=c[1].y-c[0].y;const L=Math.hypot(ux,uy)||1;ux/=L;uy/=L;
+  return {id:m.id,s:CARDS[m.id][0],side:CARDS[m.id][1],cx,cy,size,ux,uy,c};
+}
+/* hubungan dua kad: "along" = jarak ke kanan (dalam unit saiz penanda) ikut arah kad kiri; "perp" = anjakan atas/bawah */
+function rel(a,b){const vx=b.cx-a.cx,vy=b.cy-a.cy,s=(a.size+b.size)/2;return {along:(vx*a.ux+vy*a.uy)/s,perp:Math.abs(-vx*a.uy+vy*a.ux)/s};}
+
+function loop(ts){
+  raf=requestAnimationFrame(loop);
+  if(!S||S.done||!vid.videoWidth)return;
+  if(ts-lastT<66)return;lastT=ts; // ~15 kali sesaat
+  const vw=vid.videoWidth,vh=vid.videoHeight,k=Math.min(1,640/vw);
+  work.width=Math.round(vw*k);work.height=Math.round(vh*k);
+  wctx.drawImage(vid,0,0,work.width,work.height);
+  let ms=[];try{ms=det.detect(wctx.getImageData(0,0,work.width,work.height)).filter(m=>CARDS[m.id]).map(info);}catch(e){}
+  // satu kad per ID sahaja
+  const seen={};ms=ms.filter(m=>seen[m.id]?false:(seen[m.id]=1));
+  evaluate(ms,k);
+}
+
+function evaluate(ms,k){
+  const Ls=ms.filter(m=>m.side==="L"),Rs=ms.filter(m=>m.side==="R");
+  let joined=null,near=null,rev=null;
+  const solved=new Set(S.res.map(r=>r.w));
+  for(const a of Ls)for(const b of Rs){
+    if(solved.has(a.s+b.s))continue; // pasangan perkataan yang sudah siap diabaikan
+    const r=rel(a,b);
+    if(r.perp<ALIGN_MAX&&r.along>=JOIN_MIN&&r.along<=JOIN_MAX){if(!joined||r.perp<joined.r.perp)joined={a,b,r};}
+    else if(r.perp<ALIGN_MAX&&r.along>JOIN_MAX&&r.along<=NEAR_MAX)near={a,b,r};
+    else if(r.perp<ALIGN_MAX&&r.along<=-JOIN_MIN&&r.along>=-NEAR_MAX)rev={a,b,r};
+  }
+  draw(ms,k,joined);
+  // isi slot ikut apa yang kamera nampak
+  // slot diisi hanya bila dua kepingan benar-benar dicantum (elak nampak "betul" bila susunan terbalik)
+  $("#sl0").textContent=joined?joined.a.s:"";
+  $("#sl1").textContent=joined?joined.b.s:"";
+  const key=joined?joined.a.id+"-"+joined.b.id:(rev?"rev":"");
+  if(key&&key===S.streak.key)S.streak.n++;else S.streak={key,n:key?1:0};
+  if(joined&&S.streak.n>=STABLE){
+    const got=joined.a.s+joined.b.s;
+    if(got===S.t.w){success(joined);return;}
+    if(S.lastWrong!==got){S.lastWrong=got;S.wrong++;
+      log({item:S.t.w,sasaran:S.t.w,pilihan:got,betul:0,cubaan:S.wrong,masa_ms:Date.now()-S.t0,dengar:S.heard,jenis_ralat:jenisRalat(S.t,got)});
+      band(`Itu "${got}". Dengar sekali lagi 🔊`,"hint");say(`Itu ${got}. Dengar. ${S.t.w}.`);
+      if(S.wrong>=2)setTimeout(()=>{if(S&&!S.done){band(`Petunjuk: ${S.t.w.slice(0,2)} … kemudian ${S.t.w.slice(2)}`,"hint");say(`${S.t.w.slice(0,2)}. ${S.t.w.slice(2)}.`,.7);}},2600);}
+    return;
+  }
+  if(rev&&!joined&&S.streak.n>=STABLE&&S.lastWrong!=="rev"){S.lastWrong="rev";band("Kepingan 1 di kiri ⬅, kepingan 2 di kanan ➜","hint");say("Kepingan satu di kiri. Kepingan dua di kanan.");return;}
+  if(near&&!joined){band("Hampir! Rapatkan dua kepingan 🧩");return;}
+  if(!joined&&!rev&&ms.length===0)band("Halakan kamera ke kad");
+  else if(!joined&&!rev&&!near&&ms.length===1)band("Cari kepingan yang satu lagi");
+}
+
+function draw(ms,k,joined){
+  const W=ov.clientWidth,H=ov.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(ov.width!==Math.round(W*dpr)){ov.width=Math.round(W*dpr);ov.height=Math.round(H*dpr);}
+  octx.setTransform(dpr,0,0,dpr,0,0);octx.clearRect(0,0,W,H);
+  // padankan koordinat video dengan paparan object-fit:cover
+  const vw=vid.videoWidth*k,vh=vid.videoHeight*k,sc=Math.max(W/vw,H/vh),ox=(W-vw*sc)/2,oy=(H-vh*sc)/2;
+  const P=p=>[ox+p.x*sc,oy+p.y*sc];
+  for(const m of ms){
+    const inJ=joined&&(m===joined.a||m===joined.b);
+    octx.lineWidth=5;octx.strokeStyle=inJ?"#2B7A4B":(m.side==="L"?"#0E6B73":"#F2A93B");
+    octx.beginPath();m.c.forEach((p,i)=>{const[x,y]=P(p);i?octx.lineTo(x,y):octx.moveTo(x,y);});octx.closePath();octx.stroke();
+    const[x,y]=P({x:m.cx,y:m.cy}),r=m.size*sc*.42;
+    octx.font=`700 ${Math.max(18,r)}px Andika, Verdana, sans-serif`;octx.textAlign="center";octx.textBaseline="middle";
+    const tw=octx.measureText(m.s).width+16;
+    octx.fillStyle="#FBF8F2ee";octx.fillRect(x-tw/2,y-r*.75-m.size*sc*.75,tw,r*1.5);
+    octx.fillStyle="#17202F";octx.fillText(m.s,x,y-m.size*sc*.75);
+  }
+}
+
+async function success(j){
+  S.done=true;const t=S.t,ms=Date.now()-S.t0;
+  log({item:t.w,sasaran:t.w,pilihan:t.w,betul:1,cubaan:S.wrong+1,masa_ms:ms,dengar:S.heard,catatan:"cantuman betul"});
+  S.res.push({w:t.w,p:t.p,ms,wrong:S.wrong});
+  $("#sl0").className="slot fill";$("#sl1").className="slot fill";
+  $("#pImg").textContent=t.p;
+  $("#pTiles").innerHTML=`<span class="tile l" id="pt0">${t.w.slice(0,2)}</span><span class="arrow">➜</span><span class="tile r" id="pt1">${t.w.slice(2)}</span><span class="arrow">=</span><span class="tile w">${t.w}</span>`;
+  $("#pOk").textContent="Betul! Kamu cantum kiri ➜ kanan.";$("#pNext").hidden=true;$("#pop").hidden=false;
+  for(const n of [0,1]){$("#pt"+n).classList.add("sw");await say(n?t.w.slice(2):t.w.slice(0,2),.7);$("#pt"+n).classList.remove("sw");}
+  await say(t.w,.8);$("#pNext").hidden=false;
+}
+$("#pNext").onclick=()=>{$("#pop").hidden=true;S.i++;
+  if(S.i>=S.order.length){finish();return;}
+  band("Leraikan kepingan. Bersedia untuk perkataan seterusnya");item();};
+
+function finish(){
+  stop();$("#cam").hidden=true;$("#sTamat").hidden=false;log({item:"tamat",catatan:"misi cantum selesai"});
+  $("#sum").innerHTML=`<tr><th>Perkataan</th><th>Masa</th><th>Salah</th></tr>`+S.res.map(r=>`<tr><td>${r.p} <b>${r.w}</b></td><td>${(r.ms/1000).toFixed(1)} s</td><td>${r.wrong}</td></tr>`).join("");
+  say("Tahniah. Misi cantum selesai.");
+}
+$("#again").onclick=()=>{$("#sTamat").hidden=true;$("#sIntro").hidden=false;};
+$("#csv").onclick=()=>{
+  const H=["masa","kod","fasa","item","sasaran","pilihan","betul","cubaan","masa_ms","dengar","jenis_ralat","catatan"];
+  const esc=v=>{v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const csv=[H.join(",")].concat(LOG.map(r=>H.map(h=>esc(r[h])).join(","))).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download=`cantum_${KOD||"data"}.csv`;a.click();
+};
+</script>
+</body>
+</html>
